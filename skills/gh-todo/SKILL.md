@@ -33,6 +33,14 @@ Filter by exact repository owner login, group by full repository name alphabetic
 
 For interactive triage, use the initial snapshot as the queue unless the user requests ongoing monitoring. Track the current item, decisions, and remaining items in the conversation so each reply continues where the previous turn left off. After the maintainer replies, refresh only the facts needed to carry out that decision. Finish with dispositions and any deferred work.
 
+### Stacked pull requests
+
+Resolve stacks from GitHub base and head repository/ref metadata. If a PR's base repository and branch match another open PR's head repository and branch, the latter is its parent. Follow the chain to the bottom, including parents outside the notification snapshot. For example, [str0m #1198](https://github.com/algesten/str0m/pull/1198) targets `main` from `stack/bwe-twcc`. #1199 targets `stack/bwe-twcc` from `stack/bwe-probe`, and #1200 targets `stack/bwe-probe`. Work the chain in that order.
+
+Process each stack bottom-up, overriding creation order where needed. A child becomes eligible for triage, adoption, and merge once its parent has merged and its base and diff have been verified. A skipped parent or a delegated merge still in progress leaves the child deferred. Continue with unrelated eligible items while waiting. Bring a missing open parent into triage when needed and only mark Done if it has a notification thread.
+
+Before handing off a parent merge, record its head and each direct child's base and head. After a squash merge, verify that the child targets the intended destination and its diff contains only its own changes. GitHub may retarget the base when the parent branch is deleted, while the child's commit history can still contain the parent commits. Use the recorded pre-merge boundary to transplant only the child's commits onto the updated base when needed. Preserve the existing PR, confirm its current head before updating it, and respect branch write access. If the boundary, destination, or permission is unclear, hold that child and surface the specific blocker.
+
 ## Triage and advance
 
 When selecting the first or next issue or PR for interactive triage, open its GitHub web page once with `open -a firefox "$url"`. Use the canonical web URL from `gh` (the subject’s `html_url` in REST). Open it before presenting the item, including drafts. Follow-up questions about the current item reuse the open page.
@@ -49,7 +57,7 @@ For a draft, link the item and give exactly three short sentences in chat coveri
 
 For a non-draft item, complete the investigation and any CI dispatch before presenting. Keep command output scoped to the evidence needed. Use ordinary conversation turns for the decision handoff.
 
-Deliver one final chat reply containing only the linked item, what the author wants and why it matters, any prior maintainer comment summarized above, the recommendation and any material project-level trade-off, write access for an open PR, and the decision question. Keep routine CI status and run links out of the brief. Mention CI only if the maintainer asks or a failure or blocker affects their decision. Omit queue counts, workflow narration, pause/block banners and closing status text. The decision question is the last line. End the turn there. An ordinary reply such as “skip”, “accept”, or “adopt privately” supplies the decision and continues the queue. A follow-up question keeps the current item open for discussion.
+Deliver one final chat reply containing only the linked item, what the author wants and why it matters, any prior maintainer comment summarized above, the recommendation and any material project-level trade-off, write access for an open PR, and the decision question. Keep merge conflicts out of the initial presentation. Handle them during the authorized merge and surface them if resolution requires the maintainer's decision. Keep routine CI status and run links out of the brief. Mention CI only if the maintainer asks or a failure or blocker affects their decision. Omit queue counts, workflow narration, pause/block banners and closing status text. The decision question is the last line. End the turn there. An ordinary reply such as “skip”, “accept”, or “adopt privately” supplies the decision and continues the queue. A follow-up question keeps the current item open for discussion.
 
 When moving on after a skip or an accepted issue, mark the current notification Done automatically. Carry out any requested work for that disposition first. Approval to adopt a PR starts its review and keeps it current. An explicit merge instruction advances the queue at delegation time as described below.
 
