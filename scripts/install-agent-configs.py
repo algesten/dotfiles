@@ -117,6 +117,13 @@ def link_codex_instructions(home, repo):
     print(f"Linked {target} -> {source}")
 
 
+def write_antigravity_skills(home, source):
+    resolved_source = source.resolve()
+    target = home / ".gemini/config/skills.json"
+    write(target, serialize({"entries": [{"path": str(resolved_source)}]}, ".json"))
+    print(f"Wrote {target} -> {resolved_source}")
+
+
 def link_skills(home, repo):
     source = repo / "skills"
     if not source.is_dir():
@@ -135,6 +142,7 @@ def link_skills(home, repo):
             target.parent.mkdir(parents=True, exist_ok=True)
             target.symlink_to(skill, target_is_directory=True)
             print(f"Linked {target} -> {skill}")
+    write_antigravity_skills(home, source)
 
 
 def install(home, repo=REPO):

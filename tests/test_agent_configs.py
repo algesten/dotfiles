@@ -189,7 +189,7 @@ class AgentConfigsTest(unittest.TestCase):
         self.assertEqual(permissions["allow"], ["last"])
         self.assertEqual(permissions["defaultMode"], "auto")
 
-    def test_links_skills_to_both_agents_without_replacing_existing_entries(self):
+    def test_links_skills_to_all_agents_without_replacing_existing_entries(self):
         skills = self.root / "skills"
         for name in ("amail", "review-cycle"):
             skill = skills / name
@@ -200,11 +200,16 @@ class AgentConfigsTest(unittest.TestCase):
         existing.mkdir(parents=True)
         (existing / "note").write_text("keep")
 
+        skills_json = self.home / ".gemini/config/skills.json"
         self.install()
         with contextlib.redirect_stdout(io.StringIO()) as output:
             configs.install(self.home, self.root)
         self.assertIn(
             f"Linked {self.home / '.codex/skills/amail'} -> {skills / 'amail'}",
+            output.getvalue(),
+        )
+        self.assertIn(
+            f"Wrote {skills_json} -> {skills.resolve()}",
             output.getvalue(),
         )
 
@@ -217,6 +222,11 @@ class AgentConfigsTest(unittest.TestCase):
             self.assertTrue(target.is_symlink())
             self.assertEqual(target.resolve(), (skills / "review-cycle").resolve())
             self.assertFalse((self.home / f".{agent}/skills/not-a-skill").exists())
+
+        self.assertEqual(
+            configs.read(skills_json),
+            {"entries": [{"path": str(skills.resolve())}]},
+        )
 
 
 if __name__ == "__main__":

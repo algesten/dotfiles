@@ -51,8 +51,9 @@ keep the managed link; a conflicting existing backup stops installation without
 overwriting either file. Start a new Codex session to load the instructions.
 
 `./update-agents.sh` also links each directory in `skills/` containing a
-`SKILL.md` into both `~/.claude/skills/` and `~/.codex/skills/`. Existing
-entries with the same name are kept and reported, rather than overwritten.
+`SKILL.md` into `~/.claude/skills/` and `~/.codex/skills/`, and registers
+`skills/` in `~/.gemini/config/skills.json` for Antigravity. Existing entries
+with the same name are kept and reported, rather than overwritten.
 
 These merged files and their last-installed snapshots in `agents/` are
 gitignored. On first installation, existing files
