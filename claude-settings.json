@@ -4,7 +4,10 @@
     "allow": [
       "Bash(git reset:*)"
     ],
-    "defaultMode": "auto"
+    "defaultMode": "auto",
+    "deny": [
+      "AskUserQuestion"
+    ]
   },
   "statusLine": {
     "type": "command",
@@ -16,5 +19,9 @@
     "clangd-lsp@claude-plugins-official": true
   },
   "awaySummaryEnabled": false,
-  "skipAutoPermissionPrompt": true
+  "skipAutoPermissionPrompt": true,
+  "spinnerTipsEnabled": false,
+  "tui": "default",
+  "theme": "dark",
+  "editorMode": "normal"
 }
