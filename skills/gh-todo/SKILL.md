@@ -130,6 +130,8 @@ When offering adoption, ask for adoption and public or private review together. 
 
 Run review-cycle through convergence, including independent fresh reviewers, failing regression tests where applicable, adjudication, fixes, and final validation. Pass the selected visibility and push permissions explicitly to **every reviewer before it starts**.
 
+Keep the review within the PR's own change, per review-cycle's Stay Within the PR section, and pass that limit to every reviewer. Small drive-by fixes are fine. Adoption does not authorize rewriting or restructuring code the PR leaves alone. Bring bugs that need that to the maintainer in chat, with the effect on the merge decision, and leave the PR branch untouched until they answer.
+
 - **Public, writable head.** Follow review-cycle's normal GitHub inline comments, replies, clean-review report, and pushes of test and fix commits to the existing head.
 - **Public, locked head.** Use the same public discussion. Keep tests and fixes on the local adoption branch. Clearly identify local-only commits and distinguish local validation from the published head. Anchor inline findings only on changes present on GitHub.
 - **Private, either head.** Keep findings, dispositions, clean-review reports, test commits, and fixes local, with all communication in chat. Use local validation. Override both skills' default publication steps throughout the review: no GitHub comments, reviews, pushes, CI dispatches, or metadata edits. The initial pre-adoption CI may finish normally.
