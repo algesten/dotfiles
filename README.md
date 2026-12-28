@@ -55,6 +55,15 @@ overwriting either file. Start a new Codex session to load the instructions.
 `skills/` in `~/.gemini/config/skills.json` for Antigravity. Existing entries
 with the same name are kept and reported, rather than overwritten.
 
+Claude Code memories live in `claude-memory/`, one folder per project, named
+by its path under your home directory (`claude-memory/dev-dotfiles` is for
+`~/dev/dotfiles`). The updater links each folder in as that project's
+`~/.claude/projects/<project>/memory` on any machine, so new memories are
+written straight into the repository: commit them to share them. An
+existing local memory folder is replaced only if all its files are already
+in the repository; otherwise it is kept, and the files to copy in first
+are listed.
+
 These merged files and their last-installed snapshots in `agents/` are
 gitignored. On first installation, existing files
 are backed up beside the originals with a `.pre-dotfiles` suffix, and values

@@ -1,5 +1,6 @@
 {
   "includeCoAuthoredBy": false,
+  "autoMemoryEnabled": false,
   "permissions": {
     "allow": [
       "Bash(git reset:*)"

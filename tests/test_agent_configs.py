@@ -228,6 +228,37 @@ class AgentConfigsTest(unittest.TestCase):
             {"entries": [{"path": str(skills.resolve())}]},
         )
 
+    def test_links_memories_replacing_only_identical_copies(self):
+        memories = self.root / "claude-memory"
+        for name in ("dev-new", "dev-same", "dev-local"):
+            (memories / name).mkdir(parents=True)
+            (memories / name / "MEMORY.md").write_text(f"- {name}\n")
+        projects = self.home / ".claude/projects"
+        key = configs.project_key(self.home)
+        same = projects / f"{key}-dev-same/memory"
+        same.mkdir(parents=True)
+        (same / "MEMORY.md").write_text("- dev-same\n")
+        local = projects / f"{key}-dev-local/memory"
+        local.mkdir(parents=True)
+        (local / "MEMORY.md").write_text("- dev-local\n")
+        (local / "unsaved.md").write_text("keep")
+
+        for _ in range(2):
+            with contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()) as errors:
+                configs.install(self.home, self.root, self.home)
+            for name in ("dev-new", "dev-same"):
+                target = projects / f"{key}-{name}/memory"
+                self.assertTrue(target.is_symlink())
+                self.assertEqual(target.resolve(), (memories / name).resolve())
+            self.assertFalse(local.is_symlink())
+            self.assertEqual((local / "unsaved.md").read_text(), "keep")
+            self.assertIn("unsaved.md", errors.getvalue())
+
+    def test_project_key_matches_claude_code_folder_names(self):
+        self.assertEqual(configs.project_key("/Users/martin/dev/dotfiles"), "-Users-martin-dev-dotfiles")
+        self.assertEqual(configs.project_key("/home/m/dev/cosmic-5k"), "-home-m-dev-cosmic-5k")
+
 
 if __name__ == "__main__":
     unittest.main()

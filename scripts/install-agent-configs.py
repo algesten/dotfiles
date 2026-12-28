@@ -2,6 +2,7 @@
 """Merge shared agent settings with private fragments and install symlinks."""
 import argparse
 import datetime
+import filecmp
 import json
 import os
 from pathlib import Path
@@ -145,7 +146,42 @@ def link_skills(home, repo):
     write_antigravity_skills(home, source)
 
 
-def install(home, repo=REPO):
+def link_memories(home, repo, user_home):
+    """Link each claude-memory/<project> into the Claude project folder for ~/<project>."""
+    source = repo / "claude-memory"
+    if not source.is_dir():
+        return
+    for memory in sorted(source.iterdir()):
+        if not memory.is_dir():
+            continue
+        # The folder is named for ~/dev/x as "dev-x", matching how Claude Code encodes a path.
+        project = project_key(user_home) + "-" + memory.name
+        target = home / ".claude/projects" / project / "memory"
+        if target.is_symlink() and target.resolve() == memory.resolve():
+            print(f"Linked {target} -> {memory}")
+            continue
+        if target.is_dir() and not target.is_symlink():
+            unsaved = [p.name for p in sorted(target.iterdir())
+                       if not (memory / p.name).is_file() or not p.is_file()
+                       or not filecmp.cmp(p, memory / p.name, shallow=False)]
+            if unsaved:
+                print(f"Keeping existing {target}; copy into {memory} first: {', '.join(unsaved)}",
+                      file=sys.stderr)
+                continue
+            shutil.rmtree(target)
+        elif target.exists() or target.is_symlink():
+            print(f"Keeping existing {target}; cannot link {memory}", file=sys.stderr)
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.symlink_to(memory, target_is_directory=True)
+        print(f"Linked {target} -> {memory}")
+
+
+def project_key(path):
+    return "".join(c if c.isascii() and c.isalnum() else "-" for c in str(path))
+
+
+def install(home, repo=REPO, user_home=None):
     root = repo / "agents"
     plans = []
     for name, source, destination in (
@@ -207,6 +243,7 @@ def install(home, repo=REPO):
         target.symlink_to(generated)
         print(f"Linked {target} -> {generated}; local fragments: {fragments}")
     link_skills(home, repo)
+    link_memories(home, repo, user_home or Path.home())
 
 
 if __name__ == "__main__":
