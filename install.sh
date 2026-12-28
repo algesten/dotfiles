@@ -24,6 +24,17 @@ for location in $(find home -name '*' -type f); do
   link "$dotfiles/$location" "$HOME/.${file}"
 done
 
+case "$(uname -s)" in
+  Darwin)
+    credential_helper='osxkeychain'
+    ;;
+  *)
+    credential_helper='cache'
+    ;;
+esac
+
+printf '[credential]\n\thelper = %s\n' "$credential_helper" > "$HOME/.gitconfig-platform"
+
 # Link envkeys if it exists (location may vary by machine)
 if [[ -f "$HOME/Docs/Settings/envkeys" ]]; then
   link "$HOME/Docs/Settings/envkeys" "$HOME/.envkeys"
