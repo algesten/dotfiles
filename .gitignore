@@ -4,3 +4,4 @@
 /agents/claude-config.json
 /agents/codex-config.toml
 /agents/*.last-installed.*
+__pycache__/

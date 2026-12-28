@@ -7,6 +7,13 @@ or repeated questions. Give details only when asked.
 Answer what was asked, then stop. Handle background events and task
 completions silently, and use their results when next needed.
 
+# Unanswered questions
+
+An unanswered question means don't do anything. If the user replies without
+answering, the proposal stays unapproved until they explicitly say yes, even
+when a reviewer, skill step or later reasoning argues for it. Don't re-ask it
+to push it through.
+
 # Pull request session names
 
 These apply only when running in Codex.

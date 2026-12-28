@@ -150,6 +150,16 @@ def link_skills(home, repo):
     write_antigravity_skills(home, source)
 
 
+def remove_memories(home):
+    """Delete Claude's per-project memories so no such data stays on the machine."""
+    for memory in sorted((home / ".claude/projects").glob("*/memory")):
+        if memory.is_symlink() or not memory.is_dir():
+            memory.unlink()
+        else:
+            shutil.rmtree(memory)
+        print(f"Removed {memory}")
+
+
 def install(home, repo=REPO):
     root = repo / "agents"
     plans = []
@@ -212,6 +222,7 @@ def install(home, repo=REPO):
         target.symlink_to(generated)
         print(f"Linked {target} -> {generated}; local fragments: {fragments}")
     link_skills(home, repo)
+    remove_memories(home)
 
 
 if __name__ == "__main__":

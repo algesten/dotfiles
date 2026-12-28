@@ -241,6 +241,25 @@ class AgentConfigsTest(unittest.TestCase):
             {"entries": [{"path": str(skills.resolve())}]},
         )
 
+    def test_removes_claude_memories(self):
+        projects = self.home / ".claude/projects"
+        memory = projects / "-x-dev-a/memory"
+        memory.mkdir(parents=True)
+        (memory / "MEMORY.md").write_text("- note\n")
+        session = projects / "-x-dev-a/session.jsonl"
+        session.write_text("{}\n")
+        outside = self.home / "kept"
+        outside.mkdir()
+        (outside / "file").write_text("keep")
+        (projects / "-x-dev-b").mkdir()
+        (projects / "-x-dev-b/memory").symlink_to(outside, target_is_directory=True)
+
+        self.install()
+        self.assertFalse(memory.exists())
+        self.assertFalse((projects / "-x-dev-b/memory").is_symlink())
+        self.assertEqual((outside / "file").read_text(), "keep")
+        self.assertEqual(session.read_text(), "{}\n")
+
 
 if __name__ == "__main__":
     unittest.main()

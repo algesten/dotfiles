@@ -56,6 +56,10 @@ session to load the instructions.
 `skills/` in `~/.gemini/config/skills.json` for Antigravity. Existing entries
 with the same name are kept and reported, rather than overwritten.
 
+The updater deletes every Claude Code project memory folder
+(`~/.claude/projects/*/memory`), so no memories stay on the machine. Auto
+memory is turned off in the shared settings.
+
 These merged files and their last-installed snapshots in `agents/` are
 gitignored. On first installation, existing files
 are backed up beside the originals with a `.pre-dotfiles` suffix, and values
