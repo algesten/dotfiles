@@ -155,15 +155,22 @@ class AgentConfigsTest(unittest.TestCase):
         original = "# Existing instructions\nKeep my preferences.\n"
         target.write_text(original)
 
+        claude = self.home / ".claude/CLAUDE.md"
+        claude.parent.mkdir()
+        claude.write_text("# Claude preferences\n")
+
         self.install()
         backup = target.with_name("AGENTS.md.pre-dotfiles")
-        self.assertTrue(target.is_symlink())
-        self.assertEqual(target.resolve(), (self.root / "AGENTS.md").resolve())
+        for link in (target, claude):
+            self.assertTrue(link.is_symlink())
+            self.assertEqual(link.resolve(), (self.root / "AGENTS.md").resolve())
         self.assertEqual(backup.read_text(), original)
+        self.assertEqual(claude.with_name("CLAUDE.md.pre-dotfiles").read_text(), "# Claude preferences\n")
 
         self.install()
         self.assertEqual(backup.read_text(), original)
         self.assertTrue(target.is_symlink())
+        self.assertTrue(claude.is_symlink())
 
     def test_instruction_backup_conflict_does_not_touch_destinations(self):
         target = self.home / ".codex/AGENTS.md"
@@ -172,9 +179,15 @@ class AgentConfigsTest(unittest.TestCase):
         backup = target.with_name("AGENTS.md.pre-dotfiles")
         backup.write_text("Original preferences\n")
 
+        claude = self.home / ".claude/CLAUDE.md"
+        claude.parent.mkdir()
+        claude.write_text("Claude preferences\n")
+
         with self.assertRaisesRegex(ValueError, "Backup already exists"):
             self.install()
         self.assertEqual(target.read_text(), "Current preferences\n")
+        self.assertFalse(claude.is_symlink())
+        self.assertFalse(claude.with_name("CLAUDE.md.pre-dotfiles").exists())
         self.assertEqual(backup.read_text(), "Original preferences\n")
         self.assertFalse((self.home / ".claude/settings.json").exists())
         self.assertFalse((self.root / "agents").exists())
@@ -227,37 +240,6 @@ class AgentConfigsTest(unittest.TestCase):
             configs.read(skills_json),
             {"entries": [{"path": str(skills.resolve())}]},
         )
-
-    def test_links_memories_replacing_only_identical_copies(self):
-        memories = self.root / "claude-memory"
-        for name in ("dev-new", "dev-same", "dev-local"):
-            (memories / name).mkdir(parents=True)
-            (memories / name / "MEMORY.md").write_text(f"- {name}\n")
-        projects = self.home / ".claude/projects"
-        key = configs.project_key(self.home)
-        same = projects / f"{key}-dev-same/memory"
-        same.mkdir(parents=True)
-        (same / "MEMORY.md").write_text("- dev-same\n")
-        local = projects / f"{key}-dev-local/memory"
-        local.mkdir(parents=True)
-        (local / "MEMORY.md").write_text("- dev-local\n")
-        (local / "unsaved.md").write_text("keep")
-
-        for _ in range(2):
-            with contextlib.redirect_stdout(io.StringIO()), \
-                    contextlib.redirect_stderr(io.StringIO()) as errors:
-                configs.install(self.home, self.root, self.home)
-            for name in ("dev-new", "dev-same"):
-                target = projects / f"{key}-{name}/memory"
-                self.assertTrue(target.is_symlink())
-                self.assertEqual(target.resolve(), (memories / name).resolve())
-            self.assertFalse(local.is_symlink())
-            self.assertEqual((local / "unsaved.md").read_text(), "keep")
-            self.assertIn("unsaved.md", errors.getvalue())
-
-    def test_project_key_matches_claude_code_folder_names(self):
-        self.assertEqual(configs.project_key("/Users/martin/dev/dotfiles"), "-Users-martin-dev-dotfiles")
-        self.assertEqual(configs.project_key("/home/m/dev/cosmic-5k"), "-home-m-dev-cosmic-5k")
 
 
 if __name__ == "__main__":

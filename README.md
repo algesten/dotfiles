@@ -42,27 +42,19 @@ symlinked into place:
 - `~/.claude/settings.json` → `agents/claude-config.json`
 - `~/.codex/config.toml` → `agents/codex-config.toml`
 - `~/.codex/AGENTS.md` → `AGENTS.md`
+- `~/.claude/CLAUDE.md` → `AGENTS.md`
 
-`AGENTS.md` provides global Codex instructions for naming sessions when reviewing
-pull requests and keeping session names in sync after PR title or description
-changes. The updater preserves an existing global instructions file or symlink
-as `~/.codex/AGENTS.md.pre-dotfiles` before installing the link. Repeated updates
-keep the managed link; a conflicting existing backup stops installation without
-overwriting either file. Start a new Codex session to load the instructions.
+`AGENTS.md` provides the global instructions for both Codex and Claude Code.
+The updater preserves an existing global instructions file or symlink as
+`~/.codex/AGENTS.md.pre-dotfiles` or `~/.claude/CLAUDE.md.pre-dotfiles` before
+installing the link. Repeated updates keep the managed links; a conflicting
+existing backup stops installation without overwriting any file. Start a new
+session to load the instructions.
 
 `./update-agents.sh` also links each directory in `skills/` containing a
 `SKILL.md` into `~/.claude/skills/` and `~/.codex/skills/`, and registers
 `skills/` in `~/.gemini/config/skills.json` for Antigravity. Existing entries
 with the same name are kept and reported, rather than overwritten.
-
-Claude Code memories live in `claude-memory/`, one folder per project, named
-by its path under your home directory (`claude-memory/dev-dotfiles` is for
-`~/dev/dotfiles`). The updater links each folder in as that project's
-`~/.claude/projects/<project>/memory` on any machine, so new memories are
-written straight into the repository: commit them to share them. An
-existing local memory folder is replaced only if all its files are already
-in the repository; otherwise it is kept, and the files to copy in first
-are listed.
 
 These merged files and their last-installed snapshots in `agents/` are
 gitignored. On first installation, existing files

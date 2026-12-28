@@ -2,7 +2,6 @@
 """Merge shared agent settings with private fragments and install symlinks."""
 import argparse
 import datetime
-import filecmp
 import json
 import os
 from pathlib import Path
@@ -98,24 +97,29 @@ def write(path, text):
             os.unlink(temporary)
 
 
-def link_codex_instructions(home, repo):
+def link_instructions(home, repo):
     source = repo / "AGENTS.md"
-    target = home / ".codex/AGENTS.md"
     if not source.is_file():
-        raise ValueError(f"Missing global Codex instructions: {source}")
-    if target.is_symlink() and target.resolve() == source.resolve():
+        raise ValueError(f"Missing global agent instructions: {source}")
+    # Check every target before changing any, so a conflict leaves both untouched.
+    pending = []
+    for target in (home / ".codex/AGENTS.md", home / ".claude/CLAUDE.md"):
+        if target.is_symlink() and target.resolve() == source.resolve():
+            print(f"Linked {target} -> {source}")
+            continue
+        if target.exists() or target.is_symlink():
+            backup = target.with_name(target.name + ".pre-dotfiles")
+            if backup.exists() or backup.is_symlink():
+                raise ValueError(f"Backup already exists; preserve or move it first: {backup}")
+            if target.is_dir():
+                raise ValueError(f"Expected an instructions file, found a directory: {target}")
+        pending.append(target)
+    for target in pending:
+        if target.exists() or target.is_symlink():
+            target.rename(target.with_name(target.name + ".pre-dotfiles"))
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.symlink_to(source)
         print(f"Linked {target} -> {source}")
-        return
-    if target.exists() or target.is_symlink():
-        backup = target.with_name(target.name + ".pre-dotfiles")
-        if backup.exists() or backup.is_symlink():
-            raise ValueError(f"Backup already exists; preserve or move it first: {backup}")
-        if target.is_dir():
-            raise ValueError(f"Expected an instructions file, found a directory: {target}")
-        target.rename(backup)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.symlink_to(source)
-    print(f"Linked {target} -> {source}")
 
 
 def write_antigravity_skills(home, source):
@@ -146,42 +150,7 @@ def link_skills(home, repo):
     write_antigravity_skills(home, source)
 
 
-def link_memories(home, repo, user_home):
-    """Link each claude-memory/<project> into the Claude project folder for ~/<project>."""
-    source = repo / "claude-memory"
-    if not source.is_dir():
-        return
-    for memory in sorted(source.iterdir()):
-        if not memory.is_dir():
-            continue
-        # The folder is named for ~/dev/x as "dev-x", matching how Claude Code encodes a path.
-        project = project_key(user_home) + "-" + memory.name
-        target = home / ".claude/projects" / project / "memory"
-        if target.is_symlink() and target.resolve() == memory.resolve():
-            print(f"Linked {target} -> {memory}")
-            continue
-        if target.is_dir() and not target.is_symlink():
-            unsaved = [p.name for p in sorted(target.iterdir())
-                       if not (memory / p.name).is_file() or not p.is_file()
-                       or not filecmp.cmp(p, memory / p.name, shallow=False)]
-            if unsaved:
-                print(f"Keeping existing {target}; copy into {memory} first: {', '.join(unsaved)}",
-                      file=sys.stderr)
-                continue
-            shutil.rmtree(target)
-        elif target.exists() or target.is_symlink():
-            print(f"Keeping existing {target}; cannot link {memory}", file=sys.stderr)
-            continue
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.symlink_to(memory, target_is_directory=True)
-        print(f"Linked {target} -> {memory}")
-
-
-def project_key(path):
-    return "".join(c if c.isascii() and c.isalnum() else "-" for c in str(path))
-
-
-def install(home, repo=REPO, user_home=None):
+def install(home, repo=REPO):
     root = repo / "agents"
     plans = []
     for name, source, destination in (
@@ -224,7 +193,7 @@ def install(home, repo=REPO, user_home=None):
         plans.append((target, fragments, generated, snapshot, migration, serialize(merged, suffix)))
 
     # Validate both configurations before changing any destination.
-    link_codex_instructions(home, repo)
+    link_instructions(home, repo)
     for target, fragments, generated, snapshot, migration, text in plans:
         fragments.mkdir(parents=True, exist_ok=True)
         if not snapshot.exists() and target.exists():
@@ -243,7 +212,6 @@ def install(home, repo=REPO, user_home=None):
         target.symlink_to(generated)
         print(f"Linked {target} -> {generated}; local fragments: {fragments}")
     link_skills(home, repo)
-    link_memories(home, repo, user_home or Path.home())
 
 
 if __name__ == "__main__":
