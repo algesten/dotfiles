@@ -33,6 +33,10 @@
 [init]
 	defaultBranch = main
 
+# Always use SSH for GitHub remotes, even when a repository was cloned via HTTPS.
+[url "git@github.com:"]
+	insteadOf = https://github.com/
+
 # Work config - applies to repos in ~/dev/lk/ on any OS
 [includeIf "gitdir:~/dev/lk/"]
         path = ~/.gitconfig-work
